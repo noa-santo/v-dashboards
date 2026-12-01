@@ -4,7 +4,7 @@ import net.http
 import os
 import crypto.sha256
 import time
-import json
+import json2
 
 const cache_dir = 'cache'
 const cache_expiration_seconds = 7 * 24 * 3600 // one week
@@ -41,7 +41,7 @@ fn get_authenticated_github(url string, token string) !http.Response {
 	cache_file_name := url_to_cache_filename(url)
 
 	mut cached := http.Response{}
-	load_cache(cache_file_name, mut cached) or { http.Response{} }
+	load_cache(cache_file_name, mut cached) or { }
 	if cached != http.Response{} {
 		return cached
 	}
@@ -83,7 +83,7 @@ fn url_to_cache_filename(url string) string {
 fn save_cache(filename string, resp http.Response) ! {
 	os.mkdir_all(cache_dir)!
 	sresp := serialize_response(resp)
-	data := json.encode(sresp)
+	data := json2.encode(sresp)
 	os.write_file(filename, data)!
 }
 
@@ -92,7 +92,7 @@ fn load_cache(filename string, mut cached http.Response) ! {
 		return error('cache file not found')
 	}
 	data := os.read_file(filename)!
-	sresp := json.decode(SerializableResponse, data) or {
+	sresp := json2.decode[SerializableResponse](data) or {
 		return error('failed to decode cached response')
 	}
 	age := time.utc().unix() - sresp.created_at

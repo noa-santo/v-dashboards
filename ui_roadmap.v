@@ -1,7 +1,7 @@
 module main
 
 import net.http
-import json
+import json2
 import os
 
 struct UIRoadmap {
@@ -13,10 +13,10 @@ struct UIRoadmap {
 	categories       map[string][]string
 }
 
-fn get_authenticated_issue(issue_url string, token string) ?http.Response {
+fn get_authenticated_issue(issue_url string, token string) !http.Response {
 	mut req := http.new_request(http.Method.get, issue_url, '')
 	req.add_header(http.CommonHeader.authorization, 'token ' + token)
-	return req.do()!
+	return req.do()
 }
 
 fn UIRoadmap.new() UIRoadmap {
@@ -31,7 +31,7 @@ fn UIRoadmap.new() UIRoadmap {
 		println(resp.body)
 		return UIRoadmap{}
 	}
-	issue := json.decode(GitHubIssue, resp.body) or { return UIRoadmap{} }
+	issue := json2.decode[GitHubIssue](resp.body) or { return UIRoadmap{} }
 	progress, completed_tasks, incomplete_tasks, categories := calculate_progress(issue.body)
 	return UIRoadmap{
 		title:            'UI Lib v0.1 Release Progress'

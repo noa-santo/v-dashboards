@@ -1,6 +1,6 @@
 module main
 
-import json
+import json2
 import os
 import time
 import net.http
@@ -60,8 +60,8 @@ fn fetch_repo_issues(owner string, repo string, token string) !RepoIssues {
 		return error('Failed to fetch closed issues for ${owner}/${repo}: ${err}')
 	}
 
-	open_data := json.decode(GitHubIssueSearchResult, open_resp.body)!
-	closed_data := json.decode(GitHubIssueSearchResult, closed_resp.body)!
+	open_data := json2.decode[GitHubIssueSearchResult](open_resp.body)!
+	closed_data := json2.decode[GitHubIssueSearchResult](closed_resp.body)!
 
 	open_issues := fetch_repo_issue_titles(owner, repo, token, 'open') or { []Issue{} }
 	closed_issues := fetch_repo_issue_titles(owner, repo, token, 'closed') or { []Issue{} }
@@ -95,7 +95,7 @@ fn fetch_repo_issue_titles(owner string, repo string, token string, state string
 			return error('Failed to fetch ${state} issues for ${owner}/${repo} page ${page}: ${err}')
 		}
 
-		result := json.decode(GitHubIssueSearchResponse, resp.body) or {
+		result := json2.decode[GitHubIssueSearchResponse](resp.body) or {
 			eprintln('Failed to decode JSON for ${owner}/${repo} ${state} issues page ${page}: ${err}')
 			eprintln('Raw response: ${resp.body}')
 			return []Issue{}
@@ -125,7 +125,7 @@ fn analyze_vlang_issues(token string) !([]RepoIssues, VLangIssuesStats) {
 	if os.exists(cache_file) {
 		cache_text := os.read_file(cache_file) or { '' }
 		if cache_text != '' {
-			cache := json.decode(VLangIssuesCache, cache_text) or { VLangIssuesCache{} }
+			cache := json2.decode[VLangIssuesCache](cache_text) or { VLangIssuesCache{} }
 			if cache.timestamp + cache_ttl_seconds * 1000 > time.now().unix_milli() {
 				return cache.repo_issues, cache.stats
 			}
@@ -138,7 +138,7 @@ fn analyze_vlang_issues(token string) !([]RepoIssues, VLangIssuesStats) {
 	resp := get_authenticated_github(vlang_org_api_url, token) or {
 		return error('Failed to fetch VLang repositories: ${err}')
 	}
-	repos := json.decode([]VLangRepo, resp.body)!
+	repos := json2.decode[[]VLangRepo](resp.body)!
 
 	for repo in repos {
 		if repo.archived {
@@ -164,7 +164,7 @@ fn analyze_vlang_issues(token string) !([]RepoIssues, VLangIssuesStats) {
 		stats:       stats
 		timestamp:   time.now().unix_milli()
 	}
-	json_cache := json.encode(cache)
+	json_cache := json2.encode(cache)
 	os.write_file(cache_file, json_cache) or {}
 
 	return repo_issues, stats

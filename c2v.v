@@ -1,6 +1,6 @@
 module main
 
-import json
+import json2
 import os
 
 const c2v_repo_api_url = 'https://api.github.com/repos/vlang/c2v/contents/'
@@ -18,7 +18,7 @@ fn analyze_c2v_tests() !TotalTestStats {
 		return error('failed to get tests directory')
 	}
 	if resp_tests.status_code == 200 {
-		contents := json.decode([]GitHubContent, resp_tests.body) or { []GitHubContent{} }
+		contents := json2.decode[[]GitHubContent](resp_tests.body) or { []GitHubContent{} }
 		for item in contents {
 			if item.name.ends_with('.c') {
 				stats.total_tests++
@@ -36,7 +36,7 @@ fn analyze_c2v_tests() !TotalTestStats {
 		return error('failed to get untested directory')
 	}
 	if resp_untested.status_code == 200 {
-		contents := json.decode([]GitHubContent, resp_untested.body) or { []GitHubContent{} }
+		contents := json2.decode[[]GitHubContent{}](resp_untested.body) or { []GitHubContent{} }
 		for item in contents {
 			if item.name.ends_with('.c') {
 				stats.total_tests++
